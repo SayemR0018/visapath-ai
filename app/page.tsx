@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { PageTitle } from "@/components/PageTitle";
 
 const FUNCTIONS = [
   ["Case management", "Open a file, assign it, and keep the stage honest."],
@@ -20,12 +19,10 @@ const STEPS = [
 export default function HomePage() {
   return (
     <main>
-      <PageTitle title="Catch the visa file problem before the visa officer does.">
-        <p>
-          VisaPath AI helps a case officer see missing dates, conflicting documents, and weak
-          interview answers while the file is still on the desk.
-        </p>
-      </PageTitle>
+      <div className="mb-4 max-w-3xl">
+        <h1 className="text-3xl font-semibold tracking-tight">Catch the visa file problem before the visa officer does.</h1>
+        <p className="mt-2 text-[var(--muted)]">Missing dates, conflicting documents, and weak answers stay on the desk.</p>
+      </div>
       <div className="mb-8 flex flex-col gap-3 sm:flex-row">
         <Link
           href="/demo-user/"

@@ -28,10 +28,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full flex flex-col">
         <StoreProvider>
         <Nav />
-        <div className="mx-auto flex w-full max-w-6xl justify-end px-4 pt-3">
+        <div className="mx-auto flex w-full max-w-6xl justify-end px-3 pt-1 sm:px-4 sm:pt-3">
           <RoleSwitch />
         </div>
-        <div className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-4 sm:py-8">{children}</div>
+        <div className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-4 sm:py-8">{children}</div>
         <footer className="border-t border-[var(--line)] px-4 py-4 text-sm text-[var(--muted)]">
           VisaPath AI demo for Shapla Study Visa Desk. Synthetic data only. Not legal advice.
         </footer>

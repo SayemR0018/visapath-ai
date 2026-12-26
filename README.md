@@ -4,6 +4,8 @@ VisaPath AI is a legal workflow demo for immigration attorneys and visa consulta
 
 Live URL: https://visapath-ai-kappa.vercel.app
 
+The production site is the Vercel project `visapath-ai`. `visapath-ai.vercel.app` belongs to a different app.
+
 Repository: https://github.com/SayemR0018/visapath-ai
 
 ## Setup
