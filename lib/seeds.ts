@@ -241,6 +241,7 @@ export function freshStore(now = new Date()): StoreData {
     role: "guest",
     actor: "Guest",
     notice: "",
+    doneTasks: [],
   };
 }
 

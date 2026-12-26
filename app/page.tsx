@@ -10,6 +10,13 @@ const FUNCTIONS = [
   ["Form generation", "Fill an answer worksheet. Download stays locked until approval."],
 ];
 
+const STEPS = [
+  ["Create case", "Open Cases, fill the new-case form, and save. The file stays after refresh."],
+  ["Check evidence", "Open Evidence, attach a PDF or image, mark it Received, and run checks."],
+  ["Prepare client", "Score an interview answer, then draft, edit, approve, and copy a message. Nothing is sent."],
+  ["Approve worksheet", "Generate the worksheet. An admin approves it. Download unlocks after approval."],
+];
+
 export default function HomePage() {
   return (
     <main>
@@ -19,6 +26,30 @@ export default function HomePage() {
           interview answers while the file is still on the desk.
         </p>
       </PageTitle>
+      <div className="mb-8 flex flex-col gap-3 sm:flex-row">
+        <Link
+          href="/demo-user/"
+          className="inline-block border border-[var(--accent)] bg-[var(--accent)] px-6 py-4 text-center text-lg text-white no-underline"
+        >
+          Try as consultant
+        </Link>
+        <Link
+          href="/demo-admin/"
+          className="inline-block border border-[var(--accent)] px-6 py-4 text-center text-lg text-[var(--accent)] no-underline"
+        >
+          Try as admin
+        </Link>
+      </div>
+      <section className="mb-8">
+        <h2 className="mb-3 text-xl font-semibold">Four steps</h2>
+        <ol className="list-decimal pl-5">
+          {STEPS.map(([title, text]) => (
+            <li key={title} className="mb-2">
+              <strong>{title}.</strong> {text}
+            </li>
+          ))}
+        </ol>
+      </section>
       <section className="mb-8 max-w-3xl">
         <h2 className="mb-2 text-xl font-semibold">Nusrat&apos;s problem</h2>
         <p>

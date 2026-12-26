@@ -29,8 +29,9 @@ export function loadStore(): StoreData {
       saveStore(seeded);
       return seeded;
     }
-    memory = parsed;
-    return clone(parsed);
+    const normalized = { ...parsed, doneTasks: parsed.doneTasks ?? [] };
+    memory = normalized;
+    return clone(normalized);
   } catch {
     const seeded = freshStore();
     seeded.notice = "The saved store was unreadable and was reset. In-memory fallback is in use.";

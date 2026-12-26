@@ -111,6 +111,7 @@ export type StoreData = {
   role: Role;
   actor: string;
   notice: string;
+  doneTasks?: string[];
 };
 
 export type AgentResult<T> = {
@@ -241,5 +242,8 @@ export function validateStore(value: unknown): value is StoreData {
     return false;
   }
   if (value.role !== "guest" && value.role !== "user" && value.role !== "admin") return false;
+  if (value.doneTasks !== undefined && (!Array.isArray(value.doneTasks) || !value.doneTasks.every(str))) {
+    return false;
+  }
   return str(value.actor) && str(value.notice);
 }

@@ -35,7 +35,7 @@ export function runChecks(file: Case, evidence: Evidence[], settings: Settings, 
   const issues: Issue[] = [];
   const caseEvidence = evidence.filter((item) => item.caseId === file.id);
   const present = (type: string) =>
-    caseEvidence.find((item) => item.type === type && item.status === "present");
+    caseEvidence.find((item) => item.type === type && (item.status === "present" || item.fields.received === "Received"));
 
   const add = (
     ruleId: string,

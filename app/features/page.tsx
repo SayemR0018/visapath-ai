@@ -2,29 +2,102 @@ import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
 
 const CLAIMS = [
-  ["Start user demo and open CASE-1002 with three problems, no login.", "/demo-user/"],
-  ["CASE-1001 Deadlines: what-if date over 31 days after statement end turns Blocked.", "/app/?case=CASE-1001&tab=deadlines"],
-  ["CASE-1002 Evidence: Run checks shows Akter/Akhter, GBP 827 short, and 40-day statement.", "/app/?case=CASE-1002&tab=evidence"],
-  ["CASE-1002 Interview: “My father pays” flags the uncle conflict with a score and method badge.", "/app/?case=CASE-1002&tab=interview"],
-  ["CASE-1002 Messages: English and Bangla drafts share the same numbers.", "/app/?case=CASE-1002&tab=messages"],
-  ["CASE-1001 Form: Generate worksheet. Download stays locked until approval.", "/app/?case=CASE-1001&tab=form"],
-  ["Admin demo: approve CASE-1001 worksheet. CASE-1002 cannot be approved while blocked.", "/demo-admin/"],
-  ["New case: save, refresh, and keep its checklist and dates.", "/app/"],
-  ["Audit: Verify chain, then Simulate tampering on a copy.", "/audit/"],
+  {
+    where: "/demo-user/",
+    click: "Start user demo",
+    appears: "CASE-1002 opens with the Akter/Akhter mismatch, GBP 827 shortfall, and 40-day statement. No login.",
+  },
+  {
+    where: "/app/?case=CASE-1001&tab=deadlines",
+    click: "Set the what-if application date more than 31 days after the statement end",
+    appears: "Status turns Blocked and shows the day count. The case date is not saved.",
+  },
+  {
+    where: "/app/?case=CASE-1002&tab=evidence",
+    click: "Run checks",
+    appears: "Akter/Akhter mismatch, GBP 827 shortfall, and 40-day statement, each with Why? and a source.",
+  },
+  {
+    where: "/app/?case=CASE-1002&tab=interview",
+    click: "Enter My father pays and click Score answer",
+    appears: "The uncle conflict, a score, and a method badge.",
+  },
+  {
+    where: "/app/?case=CASE-1002&tab=messages",
+    click: "Draft message, then English and Bangla",
+    appears: "Both drafts show the same numbers and status draft.",
+  },
+  {
+    where: "/app/?case=CASE-1001&tab=form",
+    click: "Generate worksheet",
+    appears: "A filled draft with a source for each field. Download stays locked and says why.",
+  },
+  {
+    where: "/demo-admin/",
+    click: "Start admin demo, then Approve on the CASE-1001 worksheet",
+    appears: "CASE-1001 Download unlocks. CASE-1002 stays blocked without an override reason.",
+  },
+  {
+    where: "/app/",
+    click: "Fill New case and Save case, then refresh",
+    appears: "The case remains with its checklist and dates.",
+  },
+  {
+    where: "/audit/",
+    click: "Verify chain, then Simulate tampering",
+    appears: "Chain intact, then the broken event id.",
+  },
+  {
+    where: "/",
+    click: "Try as consultant or Try as admin",
+    appears: "The matching demo page. The four-step guide is on the home page.",
+  },
+  {
+    where: "/app/",
+    click: "Open a Today’s task, or Mark done",
+    appears: "The right case tab opens. A done task leaves the list after refresh.",
+  },
+  {
+    where: "/app/",
+    click: "Search, Status filter, Edit, or Delete then Confirm delete",
+    appears: "The list filters. A success or error message appears after the action.",
+  },
+  {
+    where: "/app/?case=CASE-1004&tab=evidence",
+    click: "Choose a PDF or image, enter issue date and amount, then Mark Received",
+    appears: "The item shows Received. File name, type and size are stored. Content is not read. Checks re-run.",
+  },
+  {
+    where: "/app/?case=CASE-1002&tab=messages",
+    click: "Save draft, Approve draft, or Copy draft",
+    appears: "The draft updates. History records the action. Nothing is sent.",
+  },
+  {
+    where: "/app/",
+    click: "Reset demo data",
+    appears: "Seed cases return. The action is local to this browser.",
+  },
 ];
 
 export default function FeaturesPage() {
   return (
     <main>
-      <PageTitle title="Features">Each claim has an Open this link. Unfinished items are listed below.</PageTitle>
+      <PageTitle title="Features">Each claim says where to go, what to click, and what appears.</PageTitle>
       <ol className="mb-8 list-decimal pl-5">
-        {CLAIMS.map(([text, href]) => (
-          <li key={href} className="mb-3">
-            {text}{" "}
-            <Link href={href}>Open this</Link>
+        {CLAIMS.map((claim) => (
+          <li key={claim.where + claim.click} className="mb-4">
+            <p>
+              Go to <Link href={claim.where}>{claim.where}</Link>. Click {claim.click}. {claim.appears}
+            </p>
           </li>
         ))}
       </ol>
+      <h2 className="mb-2 text-xl font-semibold">Not built</h2>
+      <ul className="mb-6 list-disc pl-5">
+        <li>Reading PDF or image contents. Not built.</li>
+        <li>Sending a message to a client. Not built.</li>
+        <li>Real login, encryption at rest, and backup. Not built.</li>
+      </ul>
       <h2 className="mb-2 text-xl font-semibold">Limits</h2>
       <p>Two countries, English-only model, rules change, no OCR, not legal advice.</p>
     </main>

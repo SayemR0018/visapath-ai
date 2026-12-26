@@ -14,18 +14,28 @@ import {
   evidenceAgent,
 } from "@/lib/agents/orchestrator";
 import { canadaFundsNeed, dateStatus, healthcareSurcharge, statementWindowPass, ukFundsNeed } from "@/lib/calc";
-import { downloadUnlocked, fundsSummary, runChecks } from "@/lib/checks";
-import { todayISO } from "@/lib/dates";
+import { caseToForm, emptyCaseForm, validateCaseForm, type CaseFormValues } from "@/lib/caseForm";
+import { blockingOpen, downloadUnlocked, fundsSummary, runChecks } from "@/lib/checks";
+import { checklistTypes, ensureChecklist, evidenceLabel } from "@/lib/checklist";
+import { parseISODate, todayISO } from "@/lib/dates";
 import { QUESTIONS } from "@/lib/interview";
 import { ruleById } from "@/lib/rules";
+import { buildTodayTasks } from "@/lib/tasks";
 import { useStore } from "./StoreProvider";
-import type { Case, Country } from "@/lib/types";
+import type { Case, Country, Evidence } from "@/lib/types";
 
 const TABS = ["overview", "deadlines", "evidence", "interview", "messages", "form", "history"] as const;
 
 function urgency(file: Case, today: string): number {
   if (dateStatus(file.plannedApplyDate, today) === "Overdue") return 0;
   return file.plannedApplyDate.localeCompare(today);
+}
+
+function nextCaseId(ids: string[]): string {
+  const nums = ids
+    .map((id) => Number(id.replace("CASE-", "")))
+    .filter((value) => Number.isFinite(value));
+  return `CASE-${Math.max(1100, ...nums) + 1}`;
 }
 
 export function Workspace() {
@@ -43,20 +53,14 @@ export function Workspace() {
   const [aiReady, setAiReady] = useState(false);
   const [msgLang, setMsgLang] = useState<"en" | "bn">("en");
   const [whyId, setWhyId] = useState<string | null>(null);
-  const [form, setForm] = useState({
-    applicant: "",
-    dob: "",
-    country: "UK" as Country,
-    city: "",
-    course: "",
-    courseStart: "",
-    tuition: "0",
-    paid: "0",
-    sponsorName: "",
-    sponsorRelation: "father",
-    casDate: "",
-    plannedApplyDate: "",
-  });
+  const [form, setForm] = useState<CaseFormValues>(emptyCaseForm());
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [flash, setFlash] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [fileDrafts, setFileDrafts] = useState<Record<string, { issueDate: string; amount: string; file?: File }>>({});
+  const [editBody, setEditBody] = useState("");
 
   const file = store?.cases.find((item) => item.id === caseId) ?? null;
   const issues = useMemo(() => {
@@ -66,61 +70,235 @@ export function Workspace() {
 
   if (!store) return <p>Loading local demo data…</p>;
 
-  const sorted = [...store.cases].sort((a, b) => urgency(a, today) - urgency(b, today));
+  const tasks = buildTodayTasks(store, today);
+  const stages = Array.from(new Set(store.cases.map((item) => item.stage)));
+  const sorted = [...store.cases]
+    .filter((item) => {
+      const q = search.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        item.id.toLowerCase().includes(q) ||
+        item.applicant.toLowerCase().includes(q) ||
+        item.city.toLowerCase().includes(q);
+      const matchesStatus = statusFilter === "all" || item.stage === statusFilter;
+      return matchesSearch && matchesStatus;
+    })
+    .sort((a, b) => urgency(a, today) - urgency(b, today));
 
-  async function persistIssues() {
-    if (!store || !file) return;
-    const result = consistencyAgent(file, store.evidence, store.settings);
-    const others = store.issues.filter((issue) => issue.caseId !== file.id);
+  function show(kind: "ok" | "error", text: string) {
+    setFlash({ kind, text });
+  }
+
+  async function persistIssues(target = file) {
+    if (!store || !target) return;
+    const result = consistencyAgent(target, store.evidence, store.settings);
+    const others = store.issues.filter((issue) => issue.caseId !== target.id);
     update({ ...store, issues: [...others, ...result.output] });
-    await log("run-checks", file.id, `${result.output.length} issues`);
+    await log("run-checks", target.id, `${result.output.length} issues`);
+    show("ok", `Checks ran for ${target.id}. ${result.output.length} issues found.`);
+  }
+
+  function caseFromForm(id: string, current?: Case): Case {
+    return {
+      id,
+      applicant: form.applicant.trim(),
+      dob: form.dob,
+      country: form.country,
+      city: form.city.trim(),
+      insideLondon: form.city.trim().toLowerCase() === "london",
+      course: form.course.trim(),
+      courseStart: form.courseStart,
+      courseMonths: current?.courseMonths ?? 12,
+      visaMonths: current?.visaMonths ?? 16,
+      tuition: Number(form.tuition),
+      paid: Number(form.paid),
+      currency: form.country === "UK" ? "GBP" : "CAD",
+      sponsorName: form.sponsorName.trim(),
+      sponsorRelation: form.sponsorRelation.trim(),
+      casDate: form.casDate,
+      plannedApplyDate: form.plannedApplyDate,
+      stage: current?.stage ?? "Intake",
+      assignedTo: current?.assignedTo ?? store?.actor ?? "Guest",
+      atasRequired: current?.atasRequired,
+      quebec: current?.quebec,
+      gender: current?.gender,
+      district: current?.district,
+    };
   }
 
   function saveNewCase(event: React.FormEvent) {
     event.preventDefault();
     if (!store) return;
-    const id = `CASE-${1100 + store.cases.filter((item) => !item.id.startsWith("CASE-100")).length + 1}`;
-    const created: Case = {
-      id,
-      applicant: form.applicant,
-      dob: form.dob,
-      country: form.country,
-      city: form.city,
-      insideLondon: form.city.toLowerCase() === "london",
-      course: form.course,
-      courseStart: form.courseStart,
-      courseMonths: 12,
-      visaMonths: 16,
-      tuition: Number(form.tuition),
-      paid: Number(form.paid),
-      currency: form.country === "UK" ? "GBP" : "CAD",
-      sponsorName: form.sponsorName,
-      sponsorRelation: form.sponsorRelation,
-      casDate: form.casDate,
-      plannedApplyDate: form.plannedApplyDate,
-      stage: "Intake",
-      assignedTo: store.actor,
-    };
-    const evidence = [
-      {
-        id: `${id}-P`,
-        caseId: id,
-        type: "passport",
-        fields: {},
-        source: "New case checklist",
-        addedAt: today,
-        status: "missing" as const,
-      },
-    ];
-    update({ ...store, cases: [...store.cases, created], evidence: [...store.evidence, ...evidence] });
+    const error = validateCaseForm(form);
+    if (error) {
+      show("error", error);
+      return;
+    }
+    const id = nextCaseId(store.cases.map((item) => item.id));
+    const created = caseFromForm(id);
+    const evidence = ensureChecklist(created, []);
+    update({
+      ...store,
+      cases: [...store.cases, created],
+      evidence: [...store.evidence, ...evidence],
+      notice: `Case ${id} saved.`,
+    });
+    void log("create-case", id, created.applicant);
+    setForm(emptyCaseForm());
+    show("ok", `Case ${id} saved.`);
     router.push(`/app/?case=${id}&tab=overview`);
+  }
+
+  function saveEdit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!store || !editingId) return;
+    const current = store.cases.find((item) => item.id === editingId);
+    if (!current) {
+      show("error", "That case is no longer in this browser.");
+      return;
+    }
+    const error = validateCaseForm(form);
+    if (error) {
+      show("error", error);
+      return;
+    }
+    const updated = caseFromForm(editingId, current);
+    const extra = ensureChecklist(updated, store.evidence);
+    update({
+      ...store,
+      cases: store.cases.map((item) => (item.id === editingId ? updated : item)),
+      evidence: [...store.evidence, ...extra],
+      notice: `Case ${editingId} updated.`,
+    });
+    void log("edit-case", editingId, updated.applicant);
+    setEditingId(null);
+    setForm(emptyCaseForm());
+    show("ok", `Case ${editingId} updated.`);
+  }
+
+  function deleteCase(id: string) {
+    if (!store) return;
+    update({
+      ...store,
+      cases: store.cases.filter((item) => item.id !== id),
+      evidence: store.evidence.filter((item) => item.caseId !== id),
+      issues: store.issues.filter((item) => item.caseId !== id),
+      drafts: store.drafts.filter((item) => item.caseId !== id),
+      turns: store.turns.filter((item) => item.caseId !== id),
+      notice: `Case ${id} deleted.`,
+    });
+    void log("delete-case", id, "Deleted after confirmation");
+    setConfirmDelete(null);
+    show("ok", `Case ${id} deleted.`);
+  }
+
+  async function receiveEvidence(item: Evidence) {
+    if (!store || !file) return;
+    const draft = fileDrafts[item.id];
+    if (!draft?.file) {
+      show("error", "Choose a PDF or image file first.");
+      return;
+    }
+    const allowed = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"];
+    if (!allowed.includes(draft.file.type) && !/\.(pdf|png|jpe?g|webp|gif)$/i.test(draft.file.name)) {
+      show("error", "Choose a PDF or image file.");
+      return;
+    }
+    if (draft.issueDate && !parseISODate(draft.issueDate)) {
+      show("error", "Issue date must be a real date.");
+      return;
+    }
+    const fields: Record<string, string> = {
+      ...item.fields,
+      fileName: draft.file.name,
+      fileType: draft.file.type || "unknown",
+      fileSize: String(draft.file.size),
+      issueDate: draft.issueDate,
+      amount: draft.amount,
+      received: "Received",
+      contentRead: "no",
+    };
+    if (item.type === "bank") {
+      if (draft.issueDate) fields.statementEnd = draft.issueDate;
+      if (draft.amount) fields.lowestBalanceBdt = draft.amount;
+    }
+    const nextEvidence = store.evidence.map((row) =>
+      row.id === item.id
+        ? { ...row, fields, status: "present" as const, source: "File recorded in this browser. Content was not read.", addedAt: today }
+        : row,
+    );
+    const result = consistencyAgent(file, nextEvidence, store.settings);
+    update({
+      ...store,
+      evidence: nextEvidence,
+      issues: [...store.issues.filter((issue) => issue.caseId !== file.id), ...result.output],
+      notice: `${item.type} marked Received.`,
+    });
+    await log("receive-evidence", file.id, `${item.type} ${draft.file.name} ${draft.file.size} bytes`);
+    show("ok", `${item.type} marked Received. File content was not read. Checks ran again.`);
   }
 
   if (!file) {
     return (
       <main>
         <h1 className="mb-4 text-3xl font-semibold">Cases</h1>
+        {flash ? (
+          <p className={`mb-4 text-sm ${flash.kind === "error" ? "text-[var(--block)]" : "text-[var(--accent)]"}`} role="status">
+            {flash.text}
+          </p>
+        ) : null}
         {store.notice ? <p className="mb-4 text-sm">{store.notice}</p> : null}
+
+        <section className="mb-8">
+          <h2 className="mb-3 text-xl font-semibold">Today&apos;s tasks</h2>
+          {tasks.length ? (
+            <ul className="grid gap-3">
+              {tasks.map((task) => (
+                <li key={task.id} className="flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-3">
+                  <Link href={task.href}>{task.title}</Link>
+                  <button
+                    type="button"
+                    className="border border-[var(--line)] px-2 py-1 text-sm"
+                    onClick={() => {
+                      update({ ...store, doneTasks: [...(store.doneTasks ?? []), task.id] });
+                      void log("task-done", task.caseId, task.title);
+                      show("ok", "Task marked done.");
+                    }}
+                  >
+                    Mark done
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No open tasks.</p>
+          )}
+        </section>
+
+        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-sm">
+            Search cases
+            <input
+              className="border border-[var(--line)] bg-white px-2 py-1"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <label className="grid gap-1 text-sm">
+            Status filter
+            <select
+              className="border border-[var(--line)] bg-white px-2 py-1"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              <option value="all">All stages</option>
+              {stages.map((stage) => (
+                <option key={stage}>{stage}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         <table className="mb-10 w-full border-collapse text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--line)]">
@@ -129,6 +307,7 @@ export function Workspace() {
               <th>Country</th>
               <th>Planned apply</th>
               <th>Stage</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -146,12 +325,42 @@ export function Workspace() {
                   ) : null}
                 </td>
                 <td>{item.stage}</td>
+                <td className="py-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={() => {
+                        setEditingId(item.id);
+                        setForm(caseToForm(item));
+                        show("ok", `Editing ${item.id}.`);
+                      }}
+                    >
+                      Edit
+                    </button>
+                    {confirmDelete === item.id ? (
+                      <>
+                        <button type="button" className="text-[var(--block)] underline" onClick={() => deleteCase(item.id)}>
+                          Confirm delete
+                        </button>
+                        <button type="button" className="underline" onClick={() => setConfirmDelete(null)}>
+                          Cancel
+                        </button>
+                      </>
+                    ) : (
+                      <button type="button" className="underline" onClick={() => setConfirmDelete(item.id)}>
+                        Delete
+                      </button>
+                    )}
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <h2 className="mb-3 text-xl font-semibold">New case</h2>
-        <form onSubmit={saveNewCase} className="grid max-w-xl gap-3">
+
+        <h2 className="mb-3 text-xl font-semibold">{editingId ? `Edit ${editingId}` : "New case"}</h2>
+        <form onSubmit={editingId ? saveEdit : saveNewCase} className="grid max-w-xl gap-3">
           {(
             [
               ["applicant", "Applicant"],
@@ -189,10 +398,37 @@ export function Workspace() {
               <option>Canada</option>
             </select>
           </label>
-          <button type="submit" className="w-fit border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white">
-            Save case
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" className="w-fit border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white">
+              {editingId ? "Save changes" : "Save case"}
+            </button>
+            {editingId ? (
+              <button
+                type="button"
+                className="border border-[var(--line)] px-4 py-2"
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(emptyCaseForm());
+                  show("ok", "Edit cancelled.");
+                }}
+              >
+                Cancel edit
+              </button>
+            ) : null}
+          </div>
         </form>
+        <p className="mt-8">
+          <button
+            type="button"
+            className="border border-[var(--block)] px-3 py-1 text-[var(--block)]"
+            onClick={() => {
+              window.localStorage.removeItem("visapath-ai-store-v1");
+              window.location.reload();
+            }}
+          >
+            Reset demo data
+          </button>
+        </p>
       </main>
     );
   }
@@ -205,11 +441,27 @@ export function Workspace() {
   const worksheet = drafts.find((item) => item.kind === "worksheet");
   const messageEn = drafts.find((item) => item.kind === "message-en");
   const messageBn = drafts.find((item) => item.kind === "message-bn");
+  const activeMessage = msgLang === "en" ? messageEn : messageBn;
   const turns = store.turns.filter((item) => item.caseId === file.id);
   const need = file.country === "UK" ? ukFundsNeed(file.tuition, file.paid, file.courseMonths, file.insideLondon) : canadaFundsNeed(file.tuition, file.paid);
+  const caseEvidence = store.evidence.filter((item) => item.caseId === file.id);
+  const missingTypes = checklistTypes(file, today).filter(
+    (type) => !caseEvidence.some((item) => item.type === type && (item.status === "present" || item.fields.received === "Received")),
+  );
+  const blocks = blockingOpen(issues, file.id);
+  const downloadLockReason = !worksheet
+    ? "Download is locked because no worksheet has been generated."
+    : worksheet.status !== "approved"
+      ? `Download is locked because the worksheet status is ${worksheet.status}, not approved.`
+      : "";
 
   return (
     <main>
+      {flash ? (
+        <p className={`mb-4 text-sm ${flash.kind === "error" ? "text-[var(--block)]" : "text-[var(--accent)]"}`} role="status">
+          {flash.text}
+        </p>
+      ) : null}
       <p className="mb-2 text-sm">
         <Link href="/app/">All cases</Link>
       </p>
@@ -271,26 +523,65 @@ export function Workspace() {
 
       {tab === "evidence" && (
         <section>
-          <table className="mb-4 w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-[var(--line)]">
-                <th className="py-2">Type</th>
-                <th>Status</th>
-                <th>Fields</th>
-              </tr>
-            </thead>
-            <tbody>
-              {store.evidence
-                .filter((item) => item.caseId === file.id)
-                .map((item) => (
-                  <tr key={item.id} className="border-b border-[var(--line)]">
-                    <td className="py-2">{item.type}</td>
-                    <td>{item.status}</td>
-                    <td>{JSON.stringify(item.fields)}</td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
+          <p className="mb-3 text-sm">
+            Choose a PDF or image for each checklist item. The browser stores the file name, type, size, issue date and
+            amount. File content is not read.
+          </p>
+          {missingTypes.length ? <p className="mb-3 text-sm">Still missing: {missingTypes.join(", ")}.</p> : null}
+          <div className="mb-4 grid gap-4">
+            {caseEvidence.map((item) => {
+              const draft = fileDrafts[item.id] ?? { issueDate: item.fields.issueDate ?? "", amount: item.fields.amount ?? "" };
+              return (
+                <article key={item.id} className="border-t border-[var(--line)] pt-3">
+                  <p className="font-semibold">
+                    {item.type} · {evidenceLabel(item)}
+                  </p>
+                  <p className="text-sm text-[var(--muted)]">{JSON.stringify(item.fields)}</p>
+                  <label className="mt-2 grid gap-1 text-sm">
+                    PDF or image
+                    <input
+                      type="file"
+                      accept="application/pdf,image/*"
+                      onChange={(event) =>
+                        setFileDrafts({
+                          ...fileDrafts,
+                          [item.id]: { ...draft, file: event.target.files?.[0] },
+                        })
+                      }
+                    />
+                  </label>
+                  <label className="mt-2 grid gap-1 text-sm">
+                    Issue date
+                    <input
+                      type="date"
+                      className="border border-[var(--line)] bg-white px-2 py-1"
+                      value={draft.issueDate}
+                      onChange={(event) =>
+                        setFileDrafts({ ...fileDrafts, [item.id]: { ...draft, issueDate: event.target.value } })
+                      }
+                    />
+                  </label>
+                  <label className="mt-2 grid gap-1 text-sm">
+                    Amount
+                    <input
+                      className="border border-[var(--line)] bg-white px-2 py-1"
+                      value={draft.amount}
+                      onChange={(event) =>
+                        setFileDrafts({ ...fileDrafts, [item.id]: { ...draft, amount: event.target.value } })
+                      }
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="mt-2 border border-[var(--accent)] px-3 py-1"
+                    onClick={() => void receiveEvidence(item)}
+                  >
+                    Mark Received
+                  </button>
+                </article>
+              );
+            })}
+          </div>
           <button
             type="button"
             className="mb-4 border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white"
@@ -311,7 +602,12 @@ export function Workspace() {
             className="mb-4 border border-[var(--line)] px-3 py-1"
             onClick={() => {
               const parsed = evidenceAgent(paste, file);
-              if (parsed.output.warning) void log("injection-warning", file.id, parsed.output.warning);
+              if (parsed.output.warning) {
+                void log("injection-warning", file.id, parsed.output.warning);
+                show("error", parsed.output.warning);
+              } else {
+                show("ok", `Parsed as ${parsed.output.type}. Case facts were not changed.`);
+              }
             }}
           >
             Extract fields
@@ -369,6 +665,7 @@ export function Workspace() {
                 const result = await interviewAgent(file, questionId, answer, override);
                 update({ ...store, turns: [...store.turns, result.output] });
                 await log("interview-score", file.id, `${result.output.score} ${result.method}`);
+                show("ok", `Answer scored ${result.output.score}.`);
               })();
             }}
           >
@@ -423,29 +720,98 @@ export function Workspace() {
                 },
               );
               update({ ...store, drafts: nextDrafts });
+              setEditBody(drafted.output.en);
               void log("draft-message", file.id, "Rules-based template");
+              show("ok", "Draft messages created. Nothing was sent.");
             }}
           >
             Draft message
           </button>
-          <div className="flex gap-2">
-            <button type="button" className="border border-[var(--line)] px-3 py-1" onClick={() => setMsgLang("en")}>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className="border border-[var(--line)] px-3 py-1"
+              onClick={() => {
+                setMsgLang("en");
+                setEditBody(messageEn?.body ?? "");
+              }}
+            >
               English
             </button>
-            <button type="button" className="border border-[var(--line)] px-3 py-1" onClick={() => setMsgLang("bn")}>
+            <button
+              type="button"
+              className="border border-[var(--line)] px-3 py-1"
+              onClick={() => {
+                setMsgLang("bn");
+                setEditBody(messageBn?.body ?? "");
+              }}
+            >
               Bangla
             </button>
           </div>
-          {msgLang === "en" && messageEn ? (
-            <p>
-              Status {messageEn.status}. Rules-based template. {messageEn.body}
-            </p>
-          ) : null}
-          {msgLang === "bn" && messageBn ? (
-            <p className="bangla">
-              Status {messageBn.status}. Rules-based template. {messageBn.body}
-            </p>
-          ) : null}
+          {activeMessage ? (
+            <>
+              <p>
+                Status {activeMessage.status}. Rules-based template.
+              </p>
+              <textarea
+                className={`min-h-32 border border-[var(--line)] bg-white px-2 py-1 ${msgLang === "bn" ? "bangla" : ""}`}
+                value={editBody || activeMessage.body}
+                onChange={(event) => setEditBody(event.target.value)}
+              />
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className="border border-[var(--line)] px-3 py-1"
+                  onClick={() => {
+                    const body = editBody || activeMessage.body;
+                    update({
+                      ...store,
+                      drafts: store.drafts.map((item) => (item.id === activeMessage.id ? { ...item, body, status: "draft" } : item)),
+                    });
+                    void log("edit-message", file.id, `${activeMessage.lang} draft edited`);
+                    show("ok", "Draft saved. Nothing was sent.");
+                  }}
+                >
+                  Save draft
+                </button>
+                <button
+                  type="button"
+                  className="border border-[var(--accent)] px-3 py-1"
+                  onClick={() => {
+                    update({
+                      ...store,
+                      drafts: store.drafts.map((item) =>
+                        item.id === activeMessage.id ? { ...item, status: "approved", approvedBy: store.actor } : item,
+                      ),
+                    });
+                    void log("approve-message", file.id, `${activeMessage.lang} draft approved. Nothing sent.`);
+                    show("ok", "Draft approved. Nothing was sent.");
+                  }}
+                >
+                  Approve draft
+                </button>
+                <button
+                  type="button"
+                  className="border border-[var(--line)] px-3 py-1"
+                  onClick={() => {
+                    const body = editBody || activeMessage.body;
+                    void navigator.clipboard.writeText(body).then(
+                      () => {
+                        void log("copy-message", file.id, `${activeMessage.lang} draft copied`);
+                        show("ok", "Draft copied. Nothing was sent.");
+                      },
+                      () => show("error", "Copy failed in this browser."),
+                    );
+                  }}
+                >
+                  Copy draft
+                </button>
+              </div>
+            </>
+          ) : (
+            <p>Draft a message to edit, approve, or copy it.</p>
+          )}
         </section>
       )}
 
@@ -470,6 +836,7 @@ export function Workspace() {
               });
               update({ ...store, drafts: nextDrafts });
               void log("generate-worksheet", file.id, checked.output.attempts.join("; "));
+              show("ok", "Worksheet generated. Download stays locked until approval.");
             }}
           >
             Generate worksheet
@@ -489,14 +856,22 @@ export function Workspace() {
                 a.href = url;
                 a.download = `${file.id}-worksheet.txt`;
                 a.click();
+                void log("download-worksheet", file.id, "Downloaded approved worksheet");
+                show("ok", "Worksheet downloaded.");
               }}
             >
               Download
             </button>
           ) : (
-            <button type="button" disabled className="w-fit border border-[var(--line)] px-4 py-2 opacity-60">
-              Download locked until approval
-            </button>
+            <div>
+              <button type="button" disabled className="w-fit border border-[var(--line)] px-4 py-2 opacity-60">
+                Download locked until approval
+              </button>
+              <p className="mt-2 text-sm text-[var(--block)]">{downloadLockReason}</p>
+              {blocks.length ? (
+                <p className="text-sm">Open blocking issues: {blocks.map((item) => item.message).join(" ")}</p>
+              ) : null}
+            </div>
           )}
         </section>
       )}
@@ -554,4 +929,3 @@ function IssueList({
     </ul>
   );
 }
-

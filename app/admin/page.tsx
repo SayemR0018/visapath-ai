@@ -136,7 +136,7 @@ export default function AdminPage() {
           window.location.reload();
         }}
       >
-        Reset data
+        Reset demo data
       </button>
     </main>
   );
