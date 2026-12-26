@@ -1,0 +1,43 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f4ef;
+  --foreground: #1c1917;
+  --muted: #57534e;
+  --line: #d6d3cd;
+  --accent: #14532d;
+  --accent-soft: #e8efe9;
+  --block: #991b1b;
+  --warn: #9a3412;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-source);
+  --font-bangla: var(--font-hind);
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-source), "Hind Siliguri", sans-serif;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.bangla {
+  font-family: var(--font-hind), "Hind Siliguri", sans-serif;
+}

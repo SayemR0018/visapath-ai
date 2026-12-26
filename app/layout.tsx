@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import { Hind_Siliguri, Source_Sans_3 } from "next/font/google";
+import { Nav } from "@/components/Nav";
+import "./globals.css";
+
+const sourceSans = Source_Sans_3({
+  variable: "--font-source",
+  subsets: ["latin"],
+});
+
+const hind = Hind_Siliguri({
+  variable: "--font-hind",
+  subsets: ["bengali", "latin"],
+  weight: ["400", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "VisaPath AI",
+  description:
+    "Case workflow for immigration attorneys and visa consultants. Synthetic demo data. Not legal advice.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="en" className={`${sourceSans.variable} ${hind.variable} h-full`}>
+      <body className="min-h-full flex flex-col">
+        <Nav />
+        <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</div>
+        <footer className="border-t border-[var(--line)] px-4 py-4 text-sm text-[var(--muted)]">
+          VisaPath AI demo for Shapla Study Visa Desk. Synthetic data only. Not legal advice.
+        </footer>
+      </body>
+    </html>
+  );
+}
