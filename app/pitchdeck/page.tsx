@@ -1,3 +1,4 @@
+import { ProjectionChart } from "@/components/ProjectionChart";
 import { Slides } from "@/components/Slides";
 import { projectionTable } from "@/lib/projection";
 
@@ -24,5 +25,10 @@ const SLIDES = [
 ];
 
 export default function PitchdeckPage() {
-  return <Slides slides={SLIDES} />;
+  return (
+    <main>
+      <ProjectionChart />
+      <Slides slides={SLIDES} />
+    </main>
+  );
 }

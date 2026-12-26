@@ -22,7 +22,7 @@ export default function AdminPage() {
       </PageTitle>
       {store.role !== "admin" ? <p className="mb-4">Switch to Kamal or start the admin demo to approve.</p> : null}
       {flash ? (
-        <p className="mb-4" role="status">
+        <p className="flash flash-ok mb-4" role="status">
           {flash}
         </p>
       ) : null}
@@ -35,7 +35,7 @@ export default function AdminPage() {
           const blocks = blockingOpen(issues, draft.caseId);
           const evidence = store.evidence.filter((item) => item.caseId === draft.caseId);
           return (
-            <li key={draft.id} className="border-t border-[var(--line)] pt-3">
+            <li key={draft.id} className="panel">
               <div className="grid gap-4 md:grid-cols-2">
                 <div>
                   <p>
@@ -73,7 +73,7 @@ export default function AdminPage() {
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="border border-[var(--accent)] px-3 py-1"
+                  className="btn btn-primary"
                   onClick={() => {
                     if (store.role !== "admin") {
                       setFlash("Switch to Kamal or start the admin demo to approve.");
@@ -97,7 +97,7 @@ export default function AdminPage() {
                 </button>
                 <button
                   type="button"
-                  className="border border-[var(--line)] px-3 py-1"
+                  className="btn"
                   onClick={() => {
                     update({
                       ...store,
@@ -115,64 +115,64 @@ export default function AdminPage() {
           );
         })}
       </ul>
-      <label className="mb-6 grid max-w-xl gap-1 text-sm">
+      <label className="panel mb-6 grid max-w-xl gap-1 text-sm">
         Override reason (admin only, required when blocked)
         <input
-          className="border border-[var(--line)] bg-white px-2 py-1"
           value={reason}
           onChange={(event) => setReason(event.target.value)}
         />
       </label>
-      <h2 className="mb-2 text-xl font-semibold">Reassign CASE-1002</h2>
-      <div className="mb-6 flex gap-2">
-        <input
-          className="border border-[var(--line)] bg-white px-2 py-1"
-          value={assignee}
-          onChange={(event) => setAssignee(event.target.value)}
-        />
-        <button
-          type="button"
-          className="border border-[var(--line)] px-3 py-1"
-          onClick={() => {
-            update({
-              ...store,
-              cases: store.cases.map((item) => (item.id === "CASE-1002" ? { ...item, assignedTo: assignee } : item)),
-            });
-            void log("reassign", "CASE-1002", assignee);
-          }}
-        >
-          Reassign
-        </button>
-      </div>
-      <h2 className="mb-2 text-xl font-semibold">Exchange rates</h2>
-      <p className="mb-2 text-sm">Demo assumption: editable in admin. Default 1 GBP = 160 BDT, 1 CAD = 88 BDT.</p>
-      <div className="mb-6 flex flex-wrap gap-3">
-        <label className="text-sm">
-          GBP to BDT{" "}
+      <section className="panel mb-6">
+        <h2 className="mb-2 text-xl font-semibold">Reassign CASE-1002</h2>
+        <div className="flex flex-wrap gap-2">
           <input
-            type="number"
-            className="border border-[var(--line)] bg-white px-2 py-1"
-            value={store.settings.gbpToBdt}
-            onChange={(event) =>
-              update({ ...store, settings: { ...store.settings, gbpToBdt: Number(event.target.value) } })
-            }
+            value={assignee}
+            onChange={(event) => setAssignee(event.target.value)}
           />
-        </label>
-        <label className="text-sm">
-          CAD to BDT{" "}
-          <input
-            type="number"
-            className="border border-[var(--line)] bg-white px-2 py-1"
-            value={store.settings.cadToBdt}
-            onChange={(event) =>
-              update({ ...store, settings: { ...store.settings, cadToBdt: Number(event.target.value) } })
-            }
-          />
-        </label>
-      </div>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              update({
+                ...store,
+                cases: store.cases.map((item) => (item.id === "CASE-1002" ? { ...item, assignedTo: assignee } : item)),
+              });
+              void log("reassign", "CASE-1002", assignee);
+            }}
+          >
+            Reassign
+          </button>
+        </div>
+      </section>
+      <section className="panel mb-6">
+        <h2 className="mb-2 text-xl font-semibold">Exchange rates</h2>
+        <p className="mb-2 text-sm">Demo assumption: editable in admin. Default 1 GBP = 160 BDT, 1 CAD = 88 BDT.</p>
+        <div className="flex flex-wrap gap-3">
+          <label className="text-sm">
+            GBP to BDT{" "}
+            <input
+              type="number"
+              value={store.settings.gbpToBdt}
+              onChange={(event) =>
+                update({ ...store, settings: { ...store.settings, gbpToBdt: Number(event.target.value) } })
+              }
+            />
+          </label>
+          <label className="text-sm">
+            CAD to BDT{" "}
+            <input
+              type="number"
+              value={store.settings.cadToBdt}
+              onChange={(event) =>
+                update({ ...store, settings: { ...store.settings, cadToBdt: Number(event.target.value) } })
+              }
+            />
+          </label>
+        </div>
+      </section>
       <button
         type="button"
-        className="border border-[var(--block)] px-3 py-1 text-[var(--block)]"
+        className="btn text-[var(--block)]"
         onClick={() => {
           wipe();
           setFlash("Demo data reset. Seed cases CASE-1001 to CASE-1004 are back.");

@@ -6,10 +6,9 @@ export function RoleSwitch() {
   const { store, update } = useStore();
   if (!store) return null;
   return (
-    <label className="text-sm">
-      Demo role{" "}
+    <label className="panel flex flex-wrap items-center gap-2 text-sm">
+      Demo role
       <select
-        className="border border-[var(--line)] bg-white px-2 py-1"
         value={store.role}
         onChange={(event) => {
           const role = event.target.value as typeof store.role;

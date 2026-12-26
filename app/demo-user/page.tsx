@@ -22,7 +22,7 @@ export default function DemoUserPage() {
       </PageTitle>
       <button
         type="button"
-        className="mb-6 border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white"
+        className="btn btn-primary mb-6"
         onClick={() => {
           startDemo("user", "Nusrat Jahan");
           window.sessionStorage.setItem("visapath-guide", "1");
@@ -34,9 +34,10 @@ export default function DemoUserPage() {
       >
         Start user demo
       </button>
-      <ol className="list-decimal pl-5">
-        {STEPS.map((step) => (
-          <li key={step} className="mb-2">
+      <ol className="grid gap-3">
+        {STEPS.map((step, index) => (
+          <li key={step} className="panel">
+            <p className="text-sm text-[var(--muted)]">Step {index + 1}</p>
             {step}
           </li>
         ))}

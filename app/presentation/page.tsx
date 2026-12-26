@@ -12,5 +12,9 @@ const SLIDES = [
 ];
 
 export default function PresentationPage() {
-  return <Slides slides={SLIDES} />;
+  return (
+    <main>
+      <Slides slides={SLIDES} />
+    </main>
+  );
 }

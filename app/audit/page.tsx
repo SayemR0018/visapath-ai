@@ -30,7 +30,7 @@ export default function AuditPage() {
       <div className="mb-4 flex flex-wrap gap-2">
         <button
           type="button"
-          className="border border-[var(--accent)] px-3 py-1"
+          className="btn btn-primary"
           onClick={() => {
             void verifyChain(store.audit).then((result) => {
               setChain(result.ok ? "Chain intact" : `Broken event ${result.brokenId}`);
@@ -41,7 +41,7 @@ export default function AuditPage() {
         </button>
         <button
           type="button"
-          className="border border-[var(--line)] px-3 py-1"
+          className="btn"
           onClick={() => {
             const copy = store.audit.map((event) => ({ ...event }));
             if (!copy.length) {
@@ -58,7 +58,7 @@ export default function AuditPage() {
         </button>
         <button
           type="button"
-          className="border border-[var(--line)] px-3 py-1"
+          className="btn"
           onClick={() => {
             const base = seedCases()[0];
             const evidence = seedEvidence();
@@ -77,26 +77,32 @@ export default function AuditPage() {
           Run bias check
         </button>
       </div>
-      {chain ? <p className="mb-4">{chain}</p> : null}
-      {bias ? <p className="mb-4">Bias check: {bias}</p> : null}
-      <h2 className="mb-2 text-xl font-semibold">Log</h2>
-      <ol className="mb-6 list-decimal pl-5 text-sm">
-        {store.audit.map((event) => (
-          <li key={event.id}>
-            {event.id} {event.action} {event.hash.slice(0, 12)}
-          </li>
-        ))}
-      </ol>
-      <h2 className="mb-2 text-xl font-semibold">Test results</h2>
-      {tests ? (
-        <p>
-          {tests.passed} passed, {tests.failed} failed, {tests.total} total.
-        </p>
-      ) : (
-        <p>Test results file is not available yet.</p>
-      )}
-      <h2 className="mt-6 mb-2 text-xl font-semibold">Known limits</h2>
-      <p>Two countries, English-only model, rules change, no OCR, not legal advice.</p>
+      {chain ? <p className="flash flash-ok mb-4">{chain}</p> : null}
+      {bias ? <p className="panel mb-4">Bias check: {bias}</p> : null}
+      <section className="panel mb-6">
+        <h2 className="mb-2 text-xl font-semibold">Log</h2>
+        <ol className="list-decimal pl-5 text-sm">
+          {store.audit.map((event) => (
+            <li key={event.id}>
+              {event.id} {event.action} {event.hash.slice(0, 12)}
+            </li>
+          ))}
+        </ol>
+      </section>
+      <section className="panel mb-6">
+        <h2 className="mb-2 text-xl font-semibold">Test results</h2>
+        {tests ? (
+          <p>
+            {tests.passed} passed, {tests.failed} failed, {tests.total} total.
+          </p>
+        ) : (
+          <p>Test results file is not available yet.</p>
+        )}
+      </section>
+      <section className="panel">
+        <h2 className="mb-2 text-xl font-semibold">Known limits</h2>
+        <p>Two countries, English-only model, rules change, no OCR, not legal advice.</p>
+      </section>
     </main>
   );
 }

@@ -19,35 +19,35 @@ const STEPS = [
 export default function HomePage() {
   return (
     <main>
-      <div className="mb-4 max-w-3xl">
-        <h1 className="text-3xl font-semibold tracking-tight">Catch the visa file problem before the visa officer does.</h1>
-        <p className="mt-2 text-[var(--muted)]">Missing dates, conflicting documents, and weak answers stay on the desk.</p>
-      </div>
-      <div className="mb-8 flex flex-col gap-3 sm:flex-row">
-        <Link
-          href="/demo-user/"
-          className="inline-block border border-[var(--accent)] bg-[var(--accent)] px-6 py-4 text-center text-lg text-white no-underline"
-        >
-          Try as consultant
-        </Link>
-        <Link
-          href="/demo-admin/"
-          className="inline-block border border-[var(--accent)] px-6 py-4 text-center text-lg text-[var(--accent)] no-underline"
-        >
-          Try as admin
-        </Link>
-      </div>
+      <section className="panel mb-8">
+        <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">VisaPath AI</p>
+        <h1 className="max-w-3xl text-3xl font-semibold tracking-tight sm:text-5xl">
+          Catch the visa file problem before the visa officer does.
+        </h1>
+        <p className="mt-3 max-w-2xl text-[var(--muted)]">
+          Missing dates, conflicting documents, and weak answers stay on the desk.
+        </p>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+          <Link href="/demo-user/" className="btn btn-primary px-6 py-4 text-center text-lg no-underline">
+            Try as consultant
+          </Link>
+          <Link href="/demo-admin/" className="btn px-6 py-4 text-center text-lg no-underline">
+            Try as admin
+          </Link>
+        </div>
+      </section>
       <section className="mb-8">
         <h2 className="mb-3 text-xl font-semibold">Four steps</h2>
-        <ol className="list-decimal pl-5">
-          {STEPS.map(([title, text]) => (
-            <li key={title} className="mb-2">
+        <ol className="grid gap-3 md:grid-cols-2">
+          {STEPS.map(([title, text], index) => (
+            <li key={title} className="panel">
+              <p className="text-sm text-[var(--muted)]">Step {index + 1}</p>
               <strong>{title}.</strong> {text}
             </li>
           ))}
         </ol>
       </section>
-      <section className="mb-8 max-w-3xl">
+      <section className="panel mb-8 max-w-3xl">
         <h2 className="mb-2 text-xl font-semibold">Nusrat&apos;s problem</h2>
         <p>
           Nusrat Jahan is a senior case officer at the fictional Shapla Study Visa Desk in
@@ -63,25 +63,19 @@ export default function HomePage() {
       </section>
       <section className="mb-8">
         <h2 className="mb-3 text-xl font-semibold">Six functions</h2>
-        <ul className="grid gap-3">
+        <ul className="grid gap-3 md:grid-cols-2">
           {FUNCTIONS.map(([title, text]) => (
-            <li key={title} className="border-t border-[var(--line)] pt-3">
+            <li key={title} className="panel">
               <strong>{title}.</strong> {text}
             </li>
           ))}
         </ul>
       </section>
       <div className="mb-8 flex flex-wrap gap-3">
-        <Link
-          href="/demo-user/"
-          className="inline-block border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white no-underline"
-        >
+        <Link href="/demo-user/" className="btn btn-primary no-underline">
           Start user demo
         </Link>
-        <Link
-          href="/demo-admin/"
-          className="inline-block border border-[var(--accent)] px-4 py-2 text-[var(--accent)] no-underline"
-        >
+        <Link href="/demo-admin/" className="btn no-underline">
           Start admin demo
         </Link>
       </div>

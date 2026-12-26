@@ -15,7 +15,9 @@ export default function LaunchPage() {
   return (
     <main>
       <PageTitle title="Launch">First 100 customers. No existing customers are claimed.</PageTitle>
-      <p className="mb-4">Offer: 5 free file checks. Channel mix: 30 visits, 25 IELTS centres, 20 Facebook demos, 15 workshops, 10 referrals.</p>
+      <section className="panel mb-6">
+        <p>Offer: 5 free file checks. Channel mix: 30 visits, 25 IELTS centres, 20 Facebook demos, 15 workshops, 10 referrals.</p>
+      </section>
       <table className="mb-8 w-full text-left text-sm">
         <thead>
           <tr className="border-b border-[var(--line)]">
@@ -34,14 +36,16 @@ export default function LaunchPage() {
           ))}
         </tbody>
       </table>
-      <h2 className="mb-2 text-xl font-semibold">Expansion</h2>
-      <p className="mb-2 text-sm">Plan, confirm with counsel.</p>
-      <ul className="list-disc pl-5">
-        <li>Dhaka, Chattogram, Sylhet: Bangla, English, BDT; Personal Data Protection Act 2026 (reported by The Daily Star); Singapore region plus a synced copy in Bangladesh where required.</li>
-        <li>Nepal: Nepali, NPR, Individual Privacy Act 2018, Singapore region.</li>
-        <li>India: Hindi, INR, Digital Personal Data Protection Act 2023, Mumbai region.</li>
-        <li>United Kingdom: English, GBP, UK GDPR and Data Protection Act 2018, London region.</li>
-      </ul>
+      <section className="panel">
+        <h2 className="mb-2 text-xl font-semibold">Expansion</h2>
+        <p className="mb-2 text-sm">Plan, confirm with counsel.</p>
+        <ul className="list-disc pl-5">
+          <li>Dhaka, Chattogram, Sylhet: Bangla, English, BDT; Personal Data Protection Act 2026 (reported by The Daily Star); Singapore region plus a synced copy in Bangladesh where required.</li>
+          <li>Nepal: Nepali, NPR, Individual Privacy Act 2018, Singapore region.</li>
+          <li>India: Hindi, INR, Digital Personal Data Protection Act 2023, Mumbai region.</li>
+          <li>United Kingdom: English, GBP, UK GDPR and Data Protection Act 2018, London region.</li>
+        </ul>
+      </section>
     </main>
   );
 }

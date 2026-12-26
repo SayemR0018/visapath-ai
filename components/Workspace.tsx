@@ -255,23 +255,36 @@ export function Workspace() {
       <main>
         <h1 className="mb-2 text-3xl font-semibold">Today&apos;s Desk</h1>
         <p className="mb-6 text-[var(--muted)]">Cases grouped by what needs a person now. Search, filter, edit, and new cases stay below.</p>
+        <div className="metric-row">
+          {(["Fix now", "Due soon", "Ready for approval"] as const).map((group) => {
+            const count = store.cases.filter(
+              (item) => deskGroup(item, store.evidence, store.drafts, store.settings, today) === group,
+            ).length;
+            return (
+              <div key={group} className="metric-card">
+                <span className="text-sm text-[var(--muted)]">{group}</span>
+                <strong>{count}</strong>
+              </div>
+            );
+          })}
+        </div>
         {flash ? (
-          <p className={`mb-4 text-sm ${flash.kind === "error" ? "text-[var(--block)]" : "text-[var(--accent)]"}`} role="status">
+          <p className={`flash mb-4 text-sm ${flash.kind === "error" ? "flash-error" : "flash-ok"}`} role="status">
             {flash.text}
           </p>
         ) : null}
-        {store.notice ? <p className="mb-4 text-sm">{store.notice}</p> : null}
+        {store.notice ? <p className="flash flash-ok mb-4 text-sm">{store.notice}</p> : null}
 
         <section className="mb-8">
           <h2 className="mb-3 text-xl font-semibold">Today&apos;s tasks</h2>
           {tasks.length ? (
             <ul className="grid gap-3">
               {tasks.map((task) => (
-                <li key={task.id} className="flex flex-wrap items-center gap-3 border-t border-[var(--line)] pt-3">
+                <li key={task.id} className="panel flex flex-wrap items-center gap-3">
                   <Link href={task.href}>{task.title}</Link>
                   <button
                     type="button"
-                    className="border border-[var(--line)] px-2 py-1 text-sm"
+                    className="btn text-sm"
                     onClick={() => {
                       update({ ...store, doneTasks: [...(store.doneTasks ?? []), task.id] });
                       void log("task-done", task.caseId, task.title);
@@ -325,11 +338,10 @@ export function Workspace() {
           );
         })}
 
-        <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <div className="panel mb-4 grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm">
             Search cases
             <input
-              className="border border-[var(--line)] bg-white px-2 py-1"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
@@ -337,7 +349,6 @@ export function Workspace() {
           <label className="grid gap-1 text-sm">
             Status filter
             <select
-              className="border border-[var(--line)] bg-white px-2 py-1"
               value={statusFilter}
               onChange={(event) => setStatusFilter(event.target.value)}
             >
@@ -349,7 +360,7 @@ export function Workspace() {
           </label>
         </div>
 
-        <table className="mb-10 w-full border-collapse text-left text-sm">
+        <table className="mb-10 w-full text-left text-sm">
           <thead>
             <tr className="border-b border-[var(--line)]">
               <th className="py-2">Case</th>
@@ -417,7 +428,7 @@ export function Workspace() {
         </table>
 
         <h2 className="mb-3 text-xl font-semibold">{editingId ? `Edit ${editingId}` : "New case"}</h2>
-        <form onSubmit={editingId ? saveEdit : saveNewCase} className="grid max-w-xl gap-3">
+        <form onSubmit={editingId ? saveEdit : saveNewCase} className="panel grid max-w-xl gap-3">
           {(
             [
               ["applicant", "Applicant"],
@@ -437,7 +448,6 @@ export function Workspace() {
               {label}
               <input
                 required
-                className="border border-[var(--line)] bg-white px-2 py-1"
                 type={key.includes("Date") || key === "dob" || key === "courseStart" ? "date" : "text"}
                 value={form[key]}
                 onChange={(event) => setForm({ ...form, [key]: event.target.value })}
@@ -447,7 +457,6 @@ export function Workspace() {
           <label className="grid gap-1 text-sm">
             Country
             <select
-              className="border border-[var(--line)] bg-white px-2 py-1"
               value={form.country}
               onChange={(event) => setForm({ ...form, country: event.target.value as Country })}
             >
@@ -462,7 +471,7 @@ export function Workspace() {
             {editingId ? (
               <button
                 type="button"
-                className="border border-[var(--line)] px-4 py-2"
+                className="btn"
                 onClick={() => {
                   setEditingId(null);
                   setForm(emptyCaseForm());
@@ -477,7 +486,7 @@ export function Workspace() {
         <p className="mt-8">
           <button
             type="button"
-            className="border border-[var(--block)] px-3 py-1 text-[var(--block)]"
+            className="btn text-[var(--block)]"
             onClick={() => {
               wipe();
               show("ok", "Demo data reset. Seed cases CASE-1001 to CASE-1004 are back.");
@@ -515,7 +524,7 @@ export function Workspace() {
   return (
     <main>
       {flash ? (
-        <p className={`mb-4 text-sm ${flash.kind === "error" ? "text-[var(--block)]" : "text-[var(--accent)]"}`} role="status">
+        <p className={`flash mb-4 text-sm ${flash.kind === "error" ? "flash-error" : "flash-ok"}`} role="status">
           {flash.text}
         </p>
       ) : null}
@@ -529,12 +538,12 @@ export function Workspace() {
       <p className="mb-4 text-sm text-[var(--muted)]">
         {file.country} · {file.city} · {file.stage} · assigned to {file.assignedTo}
       </p>
-      <nav className="mb-6 flex flex-wrap gap-3 text-sm" aria-label="Case tabs">
+      <nav className="mb-6 flex flex-wrap gap-2 text-sm" aria-label="Case tabs">
         {TABS.map((name) => (
           <Link
             key={name}
             href={`/app/?case=${file.id}&tab=${name}`}
-            className={tab === name ? "font-semibold text-[var(--accent)]" : ""}
+            className={tab === name ? "nav-link nav-link-active" : "nav-link"}
           >
             {name[0].toUpperCase() + name.slice(1)}
           </Link>
@@ -545,23 +554,36 @@ export function Workspace() {
 
       {tab === "overview" && (
         <section>
-          <p className="mb-3">
-            Funds need {file.currency} {funds.need}. Lowest balance {funds.has ?? "Unknown"}.
-          </p>
+          <div className="panel funds-meter">
+            <p className="mb-3">
+              Funds need {file.currency} {funds.need}. Lowest balance {funds.has ?? "Unknown"}.
+            </p>
+            <div className="chart-bar" aria-hidden="true">
+              <span
+                style={{
+                  width: `${funds.has === null || funds.need === 0 ? 0 : Math.min(100, (Number(funds.has) / funds.need) * 100)}%`,
+                }}
+              />
+            </div>
+            {funds.shortfall ? (
+              <p className="mt-2 text-sm text-[var(--block)]">
+                Shortfall {file.currency} {funds.shortfall}.
+              </p>
+            ) : null}
+          </div>
           <IssueList issues={issues} whyId={whyId} setWhyId={setWhyId} />
           <ContinueLink href={`/app/?case=${file.id}&tab=evidence`} label="Continue to next step" />
         </section>
       )}
 
       {tab === "deadlines" && (
-        <section className="grid max-w-xl gap-3">
+        <section className="panel grid max-w-xl gap-3">
           <p>Method badge: Rules-based</p>
           <label className="grid gap-1 text-sm">
             Planned apply date
             <input
               id="planned-date"
               type="date"
-              className="border border-[var(--line)] bg-white px-2 py-1"
               defaultValue={file.plannedApplyDate}
               key={file.plannedApplyDate}
             />
@@ -604,7 +626,6 @@ export function Workspace() {
             <input
               id="what-if"
               type="date"
-              className="border border-[var(--line)] bg-white px-2 py-1"
               value={whatIf}
               onChange={(event) => setWhatIf(event.target.value)}
             />
@@ -631,7 +652,7 @@ export function Workspace() {
             {caseEvidence.map((item) => {
               const draft = fileDrafts[item.id] ?? { issueDate: item.fields.issueDate ?? "", amount: item.fields.amount ?? "" };
               return (
-                <article key={item.id} id={`evidence-${item.type}`} className="border-t border-[var(--line)] pt-3">
+                <article key={item.id} id={`evidence-${item.type}`} className="panel">
                   <p className="font-semibold">
                     {item.type} · {evidenceLabel(item)}
                   </p>
@@ -655,7 +676,6 @@ export function Workspace() {
                     <input
                       id={`date-${item.type}`}
                       type="date"
-                      className="border border-[var(--line)] bg-white px-2 py-1"
                       value={draft.issueDate}
                       onChange={(event) =>
                         setFileDrafts({ ...fileDrafts, [item.id]: { ...draft, issueDate: event.target.value } })
@@ -666,7 +686,6 @@ export function Workspace() {
                     Amount
                     <input
                       id={`amount-${item.type}`}
-                      className="border border-[var(--line)] bg-white px-2 py-1"
                       value={draft.amount}
                       onChange={(event) =>
                         setFileDrafts({ ...fileDrafts, [item.id]: { ...draft, amount: event.target.value } })
@@ -675,7 +694,7 @@ export function Workspace() {
                   </label>
                   <button
                     type="button"
-                    className="mt-2 border border-[var(--accent)] px-3 py-1"
+                    className="btn btn-primary mt-2"
                     onClick={() => void receiveEvidence(item)}
                   >
                     Mark Received
@@ -686,7 +705,7 @@ export function Workspace() {
           </div>
           <button
             type="button"
-            className="mb-4 border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white"
+            className="btn btn-primary mb-4"
             onClick={() => void persistIssues()}
           >
             Run checks
@@ -694,14 +713,14 @@ export function Workspace() {
           <label className="mb-2 grid gap-1 text-sm">
             Paste evidence text
             <textarea
-              className="min-h-24 border border-[var(--line)] bg-white px-2 py-1"
+              className="min-h-24"
               value={paste}
               onChange={(event) => setPaste(event.target.value)}
             />
           </label>
           <button
             type="button"
-            className="mb-4 border border-[var(--line)] px-3 py-1"
+            className="btn mb-4"
             onClick={() => {
               const parsed = evidenceAgent(paste, file);
               if (parsed.output.warning) {
@@ -720,10 +739,10 @@ export function Workspace() {
       )}
 
       {tab === "interview" && (
-        <section className="grid max-w-2xl gap-3">
+        <section className="panel grid max-w-2xl gap-3">
           <button
             type="button"
-            className="w-fit border border-[var(--line)] px-3 py-1"
+            className="btn w-fit"
             onClick={() => {
               void loadModel(setProgress).then(setAiReady);
             }}
@@ -734,7 +753,6 @@ export function Workspace() {
           <label className="grid gap-1 text-sm">
             Question
             <select
-              className="border border-[var(--line)] bg-white px-2 py-1"
               value={questionId}
               onChange={(event) => setQuestionId(event.target.value)}
             >
@@ -750,14 +768,14 @@ export function Workspace() {
             Applicant answer
             <textarea
               id="answer"
-              className="min-h-24 border border-[var(--line)] bg-white px-2 py-1"
+              className="min-h-24"
               value={answer}
               onChange={(event) => setAnswer(event.target.value)}
             />
           </label>
           <button
             type="button"
-            className="w-fit border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white"
+            className="btn btn-primary w-fit"
             onClick={() => {
               void (async () => {
                 let override: number | undefined;
@@ -776,7 +794,7 @@ export function Workspace() {
             Score answer
           </button>
           {turns.map((turn) => (
-            <article key={turn.id} className="border-t border-[var(--line)] pt-3">
+            <article key={turn.id} className="panel">
               <p>
                 Score {turn.score} · {turn.method}
               </p>
@@ -793,10 +811,10 @@ export function Workspace() {
       )}
 
       {tab === "messages" && (
-        <section className="grid max-w-2xl gap-3">
+        <section className="panel grid max-w-2xl gap-3">
           <button
             type="button"
-            className="w-fit border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white"
+            className="btn btn-primary w-fit"
             onClick={() => {
               const drafted = messageAgent(file, issues);
               const nextDrafts = store.drafts.filter(
@@ -835,7 +853,7 @@ export function Workspace() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className="border border-[var(--line)] px-3 py-1"
+              className={msgLang === "en" ? "btn btn-primary" : "btn"}
               onClick={() => {
                 setMsgLang("en");
                 setEditBody(messageEn?.body ?? "");
@@ -845,7 +863,7 @@ export function Workspace() {
             </button>
             <button
               type="button"
-              className="border border-[var(--line)] px-3 py-1"
+              className={msgLang === "bn" ? "btn btn-primary" : "btn"}
               onClick={() => {
                 setMsgLang("bn");
                 setEditBody(messageBn?.body ?? "");
@@ -860,14 +878,14 @@ export function Workspace() {
                 Status {activeMessage.status}. Rules-based template.
               </p>
               <textarea
-                className={`min-h-32 border border-[var(--line)] bg-white px-2 py-1 ${msgLang === "bn" ? "bangla" : ""}`}
+                className={`min-h-32 ${msgLang === "bn" ? "bangla" : ""}`}
                 value={editBody || activeMessage.body}
                 onChange={(event) => setEditBody(event.target.value)}
               />
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
-                  className="border border-[var(--line)] px-3 py-1"
+                  className="btn"
                   onClick={() => {
                     const body = editBody || activeMessage.body;
                     update({
@@ -882,7 +900,7 @@ export function Workspace() {
                 </button>
                 <button
                   type="button"
-                  className="border border-[var(--accent)] px-3 py-1"
+                  className="btn btn-primary"
                   onClick={() => {
                     update({
                       ...store,
@@ -898,7 +916,7 @@ export function Workspace() {
                 </button>
                 <button
                   type="button"
-                  className="border border-[var(--line)] px-3 py-1"
+                  className="btn"
                   onClick={() => {
                     const body = editBody || activeMessage.body;
                     void navigator.clipboard.writeText(body).then(
@@ -922,7 +940,7 @@ export function Workspace() {
       )}
 
       {tab === "form" && (
-        <section className="grid max-w-2xl gap-3">
+        <section className="panel grid max-w-2xl gap-3">
           <button
             type="button"
             id="generate"
@@ -949,7 +967,7 @@ export function Workspace() {
             Generate worksheet
           </button>
           {worksheet ? (
-            <pre className="whitespace-pre-wrap border border-[var(--line)] bg-white p-3 text-sm">{worksheet.body}</pre>
+            <pre className="whitespace-pre-wrap rounded-[10px] border border-[var(--line)] bg-white p-3 text-sm">{worksheet.body}</pre>
           ) : null}
           <p>Healthcare surcharge: GBP {file.country === "UK" ? healthcareSurcharge(file.visaMonths) : 0}</p>
           {downloadUnlocked(store.drafts, file.id) ? (
@@ -972,7 +990,7 @@ export function Workspace() {
             </button>
           ) : (
             <div>
-              <button type="button" disabled className="w-fit border border-[var(--line)] px-4 py-2 opacity-60">
+              <button type="button" disabled className="btn w-fit">
                 Download locked until approval
               </button>
               <p className="mt-2 text-sm text-[var(--block)]">{downloadLockReason}</p>
@@ -986,7 +1004,7 @@ export function Workspace() {
       )}
 
       {tab === "history" && (
-        <section>
+        <section className="panel">
           {store.audit.filter((event) => event.target === file.id).length ? (
             <ol className="list-decimal pl-5 text-sm">
               {store.audit
@@ -1051,7 +1069,7 @@ function IssueList({
         const rule = ruleById(issue.ruleId);
         const target = fixTarget(issue);
         return (
-          <li key={issue.id} className="border-t border-[var(--line)] pt-3">
+          <li key={issue.id} className="panel">
             <p className={issue.severity === "block" ? "text-[var(--block)]" : ""}>
               {issue.severity}: {issue.message}
             </p>

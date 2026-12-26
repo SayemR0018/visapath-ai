@@ -83,23 +83,28 @@ export default function FeaturesPage() {
   return (
     <main>
       <PageTitle title="Features">Each claim says where to go, what to click, and what appears.</PageTitle>
-      <ol className="mb-8 list-decimal pl-5">
-        {CLAIMS.map((claim) => (
-          <li key={claim.where + claim.click} className="mb-4">
+      <ol className="mb-8 grid gap-3">
+        {CLAIMS.map((claim, index) => (
+          <li key={claim.where + claim.click} className="claim-card">
+            <p className="mb-1 text-sm text-[var(--muted)]">Claim {index + 1}</p>
             <p>
               Go to <Link href={claim.where}>{claim.where}</Link>. Click {claim.click}. {claim.appears}
             </p>
           </li>
         ))}
       </ol>
-      <h2 className="mb-2 text-xl font-semibold">Not built</h2>
-      <ul className="mb-6 list-disc pl-5">
-        <li>Reading PDF or image contents. Not built.</li>
-        <li>Sending a message to a client. Not built.</li>
-        <li>Real login, encryption at rest, and backup. Not built.</li>
-      </ul>
-      <h2 className="mb-2 text-xl font-semibold">Limits</h2>
-      <p>Two countries, English-only model, rules change, no OCR, not legal advice.</p>
+      <section className="panel mb-6">
+        <h2 className="mb-2 text-xl font-semibold">Not built</h2>
+        <ul className="list-disc pl-5">
+          <li>Reading PDF or image contents. Not built.</li>
+          <li>Sending a message to a client. Not built.</li>
+          <li>Real login, encryption at rest, and backup. Not built.</li>
+        </ul>
+      </section>
+      <section className="panel">
+        <h2 className="mb-2 text-xl font-semibold">Limits</h2>
+        <p>Two countries, English-only model, rules change, no OCR, not legal advice.</p>
+      </section>
     </main>
   );
 }

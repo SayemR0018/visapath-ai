@@ -12,7 +12,7 @@ export default function DemoAdminPage() {
       <PageTitle title="Admin demo">One click enters as Kamal Uddin and opens Admin. No login.</PageTitle>
       <button
         type="button"
-        className="border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white"
+        className="btn btn-primary"
         onClick={() => {
           startDemo("admin", "Kamal Uddin");
           void log("demo-start", "admin", "Admin demo entered");

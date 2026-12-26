@@ -30,10 +30,12 @@ export default function SecurityPage() {
           </tr>
         </tbody>
       </table>
-      <p>
-        This demo lacks real login, encryption at rest, and backup. Say so plainly: anyone with this
-        browser profile can read the local store.
-      </p>
+      <section className="panel">
+        <p>
+          This demo lacks real login, encryption at rest, and backup. Say so plainly: anyone with this
+          browser profile can read the local store.
+        </p>
+      </section>
     </main>
   );
 }

@@ -14,19 +14,19 @@ export function Slides({ slides }: { slides: Array<{ title: string; body: string
   }, [slides.length]);
   const slide = slides[index];
   return (
-    <section className="min-h-[50vh]">
-      <p className="mb-2 text-sm">
+    <section className="panel min-h-[50vh]">
+      <p className="mb-2 text-sm text-[var(--muted)]">
         Slide {index + 1} of {slides.length}. Use arrow keys.
       </p>
       <h1 className="mb-4 text-3xl font-semibold">{slide.title}</h1>
       <p className="max-w-3xl whitespace-pre-wrap">{slide.body}</p>
       <div className="mt-6 flex gap-2">
-        <button type="button" className="border border-[var(--line)] px-3 py-1" onClick={() => setIndex(Math.max(0, index - 1))}>
+        <button type="button" className="btn" onClick={() => setIndex(Math.max(0, index - 1))}>
           Previous
         </button>
         <button
           type="button"
-          className="border border-[var(--line)] px-3 py-1"
+          className="btn btn-primary"
           onClick={() => setIndex(Math.min(slides.length - 1, index + 1))}
         >
           Next
