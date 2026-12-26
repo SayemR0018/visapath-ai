@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Hind_Siliguri, Source_Sans_3 } from "next/font/google";
 import { Nav } from "@/components/Nav";
+import { RoleSwitch } from "@/components/RoleSwitch";
+import { StoreProvider } from "@/components/StoreProvider";
 import "./globals.css";
 
 const sourceSans = Source_Sans_3({
@@ -24,11 +26,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${sourceSans.variable} ${hind.variable} h-full`}>
       <body className="min-h-full flex flex-col">
+        <StoreProvider>
         <Nav />
+        <div className="mx-auto flex w-full max-w-6xl justify-end px-4 pt-3">
+          <RoleSwitch />
+        </div>
         <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">{children}</div>
         <footer className="border-t border-[var(--line)] px-4 py-4 text-sm text-[var(--muted)]">
           VisaPath AI demo for Shapla Study Visa Desk. Synthetic data only. Not legal advice.
         </footer>
+        </StoreProvider>
       </body>
     </html>
   );

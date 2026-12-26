@@ -1,6 +1,15 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/PageTitle";
 
+const FUNCTIONS = [
+  ["Case management", "Open a file, assign it, and keep the stage honest."],
+  ["Deadline tracking", "Rules compute the earliest safe date. A person still decides."],
+  ["Evidence organization", "Paste text, classify the document, and keep the checklist."],
+  ["Interview preparation", "Score free-text answers against the file. Never write the answer."],
+  ["Multilingual messages", "Draft English and Bangla notes with the same numbers. Nothing is sent."],
+  ["Form generation", "Fill an answer worksheet. Download stays locked until approval."],
+];
+
 export default function HomePage() {
   return (
     <main>
@@ -10,14 +19,30 @@ export default function HomePage() {
           interview answers while the file is still on the desk.
         </p>
       </PageTitle>
-      <p className="mb-6 max-w-3xl">
-        Demo persona: Nusrat Jahan, senior case officer at the fictional Shapla Study Visa Desk
-        in Dhanmondi, Dhaka. She prepares student files for the UK and Canada.
-      </p>
-      <p className="mb-8 max-w-3xl text-sm text-[var(--muted)]">
-        Demo assumption: 60 files per intake × 3 hours of checking = 180 hours × BDT 300 = BDT
-        54,000. Each UK file also puts a GBP 558 fee at stake.
-      </p>
+      <section className="mb-8 max-w-3xl">
+        <h2 className="mb-2 text-xl font-semibold">Nusrat&apos;s problem</h2>
+        <p>
+          Nusrat Jahan is a senior case officer at the fictional Shapla Study Visa Desk in
+          Dhanmondi, Dhaka. She prepares student files for the UK and Canada. Checking is slow,
+          dates slip, and clients need Bangla explanations.
+        </p>
+        <p className="mt-3 text-sm text-[var(--muted)]">
+          Demo assumption: 60 files per intake × 3 hours of checking = 180 hours × BDT 300 = BDT
+          54,000. Each UK file also puts a GBP 558 fee at stake (BDT 89,280 at the demo rate).
+          About 22% of Bangladeshi UK applicants were refused in the year to September 2025
+          (Financial Times, via Bonik Barta).
+        </p>
+      </section>
+      <section className="mb-8">
+        <h2 className="mb-3 text-xl font-semibold">Six functions</h2>
+        <ul className="grid gap-3">
+          {FUNCTIONS.map(([title, text]) => (
+            <li key={title} className="border-t border-[var(--line)] pt-3">
+              <strong>{title}.</strong> {text}
+            </li>
+          ))}
+        </ul>
+      </section>
       <div className="mb-8 flex flex-wrap gap-3">
         <Link
           href="/demo-user/"

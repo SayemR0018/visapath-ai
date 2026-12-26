@@ -1,0 +1,59 @@
+{
+  "passed": 13,
+  "failed": 0,
+  "total": 13,
+  "results": [
+    {
+      "name": "matches the four seed needs",
+      "ok": true
+    },
+    {
+      "name": "passes an exact balance and fails a one-unit dip",
+      "ok": true
+    },
+    {
+      "name": "passes day 31 and fails day 32",
+      "ok": true
+    },
+    {
+      "name": "computes healthcare surcharge bands",
+      "ok": true
+    },
+    {
+      "name": "clamps month-end dates",
+      "ok": true
+    },
+    {
+      "name": "treats missing dates as Unknown and past dates as Overdue",
+      "ok": true
+    },
+    {
+      "name": "flags Akter/Akhter as possible mismatch and ignores case or spacing",
+      "ok": true
+    },
+    {
+      "name": "finds CASE-1002 blocking issues and CASE-1004 missing minor documents",
+      "ok": true
+    },
+    {
+      "name": "flags father versus uncle and uses rules for Bangla",
+      "ok": true
+    },
+    {
+      "name": "keeps the same amounts in both message languages",
+      "ok": true
+    },
+    {
+      "name": "requires an override reason and locks download before approval",
+      "ok": true
+    },
+    {
+      "name": "treats injection as data and fails a tampered log",
+      "ok": true
+    },
+    {
+      "name": "keeps CASE-1001 clean across bias variants and year 5 revenue",
+      "ok": true
+    }
+  ]
+}
