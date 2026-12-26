@@ -25,6 +25,9 @@ export default function DemoUserPage() {
         className="mb-6 border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white"
         onClick={() => {
           startDemo("user", "Nusrat Jahan");
+          window.sessionStorage.setItem("visapath-guide", "1");
+          window.sessionStorage.setItem("visapath-guide-step", "0");
+          window.dispatchEvent(new Event("visapath-guide"));
           void log("demo-start", "CASE-1002", "User demo entered");
           router.push("/app/?case=CASE-1002&tab=overview");
         }}

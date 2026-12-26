@@ -4,11 +4,13 @@ import { useState } from "react";
 import { PageTitle } from "@/components/PageTitle";
 import { useStore } from "@/components/StoreProvider";
 import { blockingOpen, canApprove, runChecks } from "@/lib/checks";
+import { evidenceLabel } from "@/lib/checklist";
 
 export default function AdminPage() {
   const { store, update, log } = useStore();
   const [reason, setReason] = useState("");
   const [assignee, setAssignee] = useState("Nusrat Jahan");
+  const [flash, setFlash] = useState("");
   if (!store) return <p>Loading…</p>;
 
   const waiting = store.drafts.filter((draft) => draft.kind === "worksheet" && draft.status === "draft");
@@ -19,29 +21,68 @@ export default function AdminPage() {
         Approval queue, reassignment, exchange rates, and reset. Demo role only.
       </PageTitle>
       {store.role !== "admin" ? <p className="mb-4">Switch to Kamal or start the admin demo to approve.</p> : null}
+      {flash ? (
+        <p className="mb-4" role="status">
+          {flash}
+        </p>
+      ) : null}
       <h2 className="mb-2 text-xl font-semibold">Approval queue</h2>
+      {waiting.length ? null : <p className="mb-6">No worksheets are waiting for a decision.</p>}
       <ul className="mb-8 grid gap-4">
         {waiting.map((draft) => {
           const file = store.cases.find((item) => item.id === draft.caseId);
           const issues = file ? runChecks(file, store.evidence, store.settings) : [];
           const blocks = blockingOpen(issues, draft.caseId);
+          const evidence = store.evidence.filter((item) => item.caseId === draft.caseId);
           return (
             <li key={draft.id} className="border-t border-[var(--line)] pt-3">
-              <p>
-                {draft.caseId} worksheet · {draft.status}
-              </p>
-              {blocks.length ? (
-                <p className="text-[var(--block)]">Blocked: {blocks.map((item) => item.message).join(" ")}</p>
-              ) : (
-                <p>No open blocking issue.</p>
-              )}
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <p>
+                    {draft.caseId} worksheet · {draft.status}
+                  </p>
+                  {file ? (
+                    <p className="text-sm">
+                      {file.applicant} · planned {file.plannedApplyDate}
+                    </p>
+                  ) : null}
+                  {blocks.length ? (
+                    <p className="text-[var(--block)]">Blocked: {blocks.map((item) => item.message).join(" ")}</p>
+                  ) : (
+                    <p>No open blocking issue.</p>
+                  )}
+                </div>
+                <div>
+                  <h3 className="mb-2 font-semibold">Evidence beside this decision</h3>
+                  {evidence.length ? (
+                    <ul className="grid gap-2 text-sm">
+                      {evidence.map((item) => (
+                        <li key={item.id}>
+                          {item.type} · {evidenceLabel(item)}
+                          {item.fields.name ? ` · ${item.fields.name}` : ""}
+                          {item.fields.statementEnd ? ` · statement end ${item.fields.statementEnd}` : ""}
+                          {item.fields.lowestBalanceBdt ? ` · lowest BDT ${item.fields.lowestBalanceBdt}` : ""}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-sm">No evidence is stored for this case.</p>
+                  )}
+                </div>
+              </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
                   className="border border-[var(--accent)] px-3 py-1"
                   onClick={() => {
-                    if (store.role !== "admin") return;
-                    if (!canApprove(issues, draft.caseId, store.role, reason)) return;
+                    if (store.role !== "admin") {
+                      setFlash("Switch to Kamal or start the admin demo to approve.");
+                      return;
+                    }
+                    if (!canApprove(issues, draft.caseId, store.role, reason)) {
+                      setFlash(`${draft.caseId} stays blocked. Enter an override reason of at least 8 characters.`);
+                      return;
+                    }
                     update({
                       ...store,
                       drafts: store.drafts.map((item) =>
@@ -49,6 +90,7 @@ export default function AdminPage() {
                       ),
                     });
                     void log("approve", draft.caseId, reason || "Approved with no blocking issue");
+                    setFlash(`${draft.caseId} worksheet approved.`);
                   }}
                 >
                   Approve

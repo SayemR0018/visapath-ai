@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { loadModel, relevanceScore } from "@/lib/ai";
 import {
   consistencyAgent,
@@ -21,7 +21,10 @@ import { parseISODate, todayISO } from "@/lib/dates";
 import { QUESTIONS } from "@/lib/interview";
 import { ruleById } from "@/lib/rules";
 import { buildTodayTasks } from "@/lib/tasks";
+import { caseJourney, deskGroup, fixTarget, mainProblem, nextBestAction } from "@/lib/journey";
 import { useStore } from "./StoreProvider";
+import { CaseGuide } from "./CaseGuide";
+import { RouteLine } from "./RouteLine";
 import type { Case, Country, Evidence } from "@/lib/types";
 
 const TABS = ["overview", "deadlines", "evidence", "interview", "messages", "form", "history"] as const;
@@ -43,6 +46,7 @@ export function Workspace() {
   const router = useRouter();
   const caseId = params.get("case");
   const tab = (params.get("tab") ?? "overview").toLowerCase();
+  const field = params.get("field");
   const { store, update, log } = useStore();
   const today = todayISO();
   const [whatIf, setWhatIf] = useState("");
@@ -67,6 +71,14 @@ export function Workspace() {
     if (!store || !file) return [];
     return runChecks(file, store.evidence, store.settings, today);
   }, [store, file, today]);
+
+  useEffect(() => {
+    if (!field) return;
+    const node = document.getElementById(field);
+    if (!node) return;
+    node.focus();
+    node.scrollIntoView({ block: "center" });
+  }, [field, tab, caseId, store]);
 
   if (!store) return <p>Loading local demo data…</p>;
 
@@ -241,7 +253,8 @@ export function Workspace() {
   if (!file) {
     return (
       <main>
-        <h1 className="mb-4 text-3xl font-semibold">Cases</h1>
+        <h1 className="mb-2 text-3xl font-semibold">Today&apos;s Desk</h1>
+        <p className="mb-6 text-[var(--muted)]">Cases grouped by what needs a person now. Search, filter, edit, and new cases stay below.</p>
         {flash ? (
           <p className={`mb-4 text-sm ${flash.kind === "error" ? "text-[var(--block)]" : "text-[var(--accent)]"}`} role="status">
             {flash.text}
@@ -274,6 +287,43 @@ export function Workspace() {
             <p>No open tasks.</p>
           )}
         </section>
+
+        {(["Fix now", "Due soon", "Ready for approval"] as const).map((group) => {
+          const rows = sorted.filter(
+            (item) => deskGroup(item, store.evidence, store.drafts, store.settings, today) === group,
+          );
+          return (
+            <section key={group} className="mb-8">
+              <h2 className="mb-3 text-xl font-semibold">{group}</h2>
+              {rows.length ? (
+                <ul className="grid gap-4">
+                  {rows.map((item) => {
+                    const action = nextBestAction(item, store.evidence, store.drafts, store.turns, store.settings, today);
+                    return (
+                      <li key={item.id} className="desk-row">
+                        <p className="font-semibold">
+                          {item.applicant} · {item.id}
+                        </p>
+                        <p className="text-sm">
+                          Nearest deadline: {item.plannedApplyDate}{" "}
+                          {dateStatus(item.plannedApplyDate, today) === "Overdue" ? (
+                            <span className="text-[var(--block)]">Overdue</span>
+                          ) : null}
+                        </p>
+                        <p className="text-sm">{mainProblem(item, store.evidence, store.settings, today)}</p>
+                        <Link href={action.href} className="btn btn-primary mt-3 inline-block">
+                          {action.label}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p>No cases in {group}.</p>
+              )}
+            </section>
+          );
+        })}
 
         <div className="mb-4 grid gap-3 sm:grid-cols-2">
           <label className="grid gap-1 text-sm">
@@ -311,6 +361,13 @@ export function Workspace() {
             </tr>
           </thead>
           <tbody>
+            {sorted.length ? null : (
+              <tr>
+                <td className="py-3" colSpan={6}>
+                  No cases match this search or status filter.
+                </td>
+              </tr>
+            )}
             {sorted.map((item) => (
               <tr key={item.id} className="border-b border-[var(--line)]">
                 <td className="py-2">
@@ -399,7 +456,7 @@ export function Workspace() {
             </select>
           </label>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="w-fit border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white">
+            <button type="submit" className="btn btn-primary w-fit">
               {editingId ? "Save changes" : "Save case"}
             </button>
             {editingId ? (
@@ -465,6 +522,7 @@ export function Workspace() {
       <p className="mb-2 text-sm">
         <Link href="/app/">All cases</Link>
       </p>
+      <CaseGuide caseId={file.id} />
       <h1 className="text-3xl font-semibold">
         {file.id} · {file.applicant}
       </h1>
@@ -482,6 +540,8 @@ export function Workspace() {
           </Link>
         ))}
       </nav>
+      <RouteLine stops={caseJourney(file, store.evidence, store.drafts, store.turns, store.settings, today)} />
+      <NextActionCard action={nextBestAction(file, store.evidence, store.drafts, store.turns, store.settings, today)} />
 
       {tab === "overview" && (
         <section>
@@ -489,12 +549,49 @@ export function Workspace() {
             Funds need {file.currency} {funds.need}. Lowest balance {funds.has ?? "Unknown"}.
           </p>
           <IssueList issues={issues} whyId={whyId} setWhyId={setWhyId} />
+          <ContinueLink href={`/app/?case=${file.id}&tab=evidence`} label="Continue to next step" />
         </section>
       )}
 
       {tab === "deadlines" && (
         <section className="grid max-w-xl gap-3">
           <p>Method badge: Rules-based</p>
+          <label className="grid gap-1 text-sm">
+            Planned apply date
+            <input
+              id="planned-date"
+              type="date"
+              className="border border-[var(--line)] bg-white px-2 py-1"
+              defaultValue={file.plannedApplyDate}
+              key={file.plannedApplyDate}
+            />
+          </label>
+          <button
+            type="button"
+            className="btn w-fit"
+            onClick={() => {
+              const input = document.getElementById("planned-date") as HTMLInputElement | null;
+              const value = input?.value ?? "";
+              if (!parseISODate(value)) {
+                show("error", "Planned apply date must be a real date.");
+                return;
+              }
+              update({
+                ...store,
+                cases: store.cases.map((item) => (item.id === file.id ? { ...item, plannedApplyDate: value } : item)),
+              });
+              const result = consistencyAgent({ ...file, plannedApplyDate: value }, store.evidence, store.settings);
+              update({
+                ...store,
+                cases: store.cases.map((item) => (item.id === file.id ? { ...item, plannedApplyDate: value } : item)),
+                issues: [...store.issues.filter((issue) => issue.caseId !== file.id), ...result.output],
+              });
+              void log("edit-case", file.id, `Planned apply date ${value}`);
+              show("ok", `Planned apply date saved. Checks ran again.`);
+            }}
+          >
+            Save planned date
+          </button>
           <ul className="list-disc pl-5">
             {Object.entries(deadlines.output).map(([key, value]) => (
               <li key={key}>
@@ -505,6 +602,7 @@ export function Workspace() {
           <label className="grid gap-1 text-sm">
             What-if application date (not saved)
             <input
+              id="what-if"
               type="date"
               className="border border-[var(--line)] bg-white px-2 py-1"
               value={whatIf}
@@ -518,6 +616,7 @@ export function Workspace() {
           {whatIfWindow.status === "Blocked" ? (
             <p className="text-[var(--block)]">Blocked. Day count {whatIfWindow.days}.</p>
           ) : null}
+          <ContinueLink href={`/app/?case=${file.id}&tab=evidence`} label="Continue to next step" />
         </section>
       )}
 
@@ -532,7 +631,7 @@ export function Workspace() {
             {caseEvidence.map((item) => {
               const draft = fileDrafts[item.id] ?? { issueDate: item.fields.issueDate ?? "", amount: item.fields.amount ?? "" };
               return (
-                <article key={item.id} className="border-t border-[var(--line)] pt-3">
+                <article key={item.id} id={`evidence-${item.type}`} className="border-t border-[var(--line)] pt-3">
                   <p className="font-semibold">
                     {item.type} · {evidenceLabel(item)}
                   </p>
@@ -540,6 +639,7 @@ export function Workspace() {
                   <label className="mt-2 grid gap-1 text-sm">
                     PDF or image
                     <input
+                      id={`file-${item.type}`}
                       type="file"
                       accept="application/pdf,image/*"
                       onChange={(event) =>
@@ -553,6 +653,7 @@ export function Workspace() {
                   <label className="mt-2 grid gap-1 text-sm">
                     Issue date
                     <input
+                      id={`date-${item.type}`}
                       type="date"
                       className="border border-[var(--line)] bg-white px-2 py-1"
                       value={draft.issueDate}
@@ -564,6 +665,7 @@ export function Workspace() {
                   <label className="mt-2 grid gap-1 text-sm">
                     Amount
                     <input
+                      id={`amount-${item.type}`}
                       className="border border-[var(--line)] bg-white px-2 py-1"
                       value={draft.amount}
                       onChange={(event) =>
@@ -613,6 +715,7 @@ export function Workspace() {
             Extract fields
           </button>
           <IssueList issues={issues} whyId={whyId} setWhyId={setWhyId} />
+          <ContinueLink href={`/app/?case=${file.id}&tab=interview`} label="Continue to next step" />
         </section>
       )}
 
@@ -646,6 +749,7 @@ export function Workspace() {
           <label className="grid gap-1 text-sm">
             Applicant answer
             <textarea
+              id="answer"
               className="min-h-24 border border-[var(--line)] bg-white px-2 py-1"
               value={answer}
               onChange={(event) => setAnswer(event.target.value)}
@@ -684,6 +788,7 @@ export function Workspace() {
               ))}
             </article>
           ))}
+          <ContinueLink href={`/app/?case=${file.id}&tab=messages`} label="Continue to next step" />
         </section>
       )}
 
@@ -812,6 +917,7 @@ export function Workspace() {
           ) : (
             <p>Draft a message to edit, approve, or copy it.</p>
           )}
+          <ContinueLink href={`/app/?case=${file.id}&tab=form`} label="Continue to next step" />
         </section>
       )}
 
@@ -819,7 +925,8 @@ export function Workspace() {
         <section className="grid max-w-2xl gap-3">
           <button
             type="button"
-            className="w-fit border border-[var(--accent)] bg-[var(--accent)] px-4 py-2 text-white"
+            id="generate"
+            className="btn btn-primary w-fit"
             onClick={() => {
               const generated = formAgent(file, store.evidence, store.settings);
               const checked = checkerAgent(file, generated.output, need);
@@ -848,7 +955,8 @@ export function Workspace() {
           {downloadUnlocked(store.drafts, file.id) ? (
             <button
               type="button"
-              className="w-fit border border-[var(--accent)] px-4 py-2"
+              id="download"
+              className="btn w-fit"
               onClick={() => {
                 const blob = new Blob([worksheet?.body ?? ""], { type: "text/plain" });
                 const url = URL.createObjectURL(blob);
@@ -873,21 +981,57 @@ export function Workspace() {
               ) : null}
             </div>
           )}
+          <ContinueLink href="/admin/" label="Continue to next step" />
         </section>
       )}
 
       {tab === "history" && (
-        <ol className="list-decimal pl-5 text-sm">
-          {store.audit
-            .filter((event) => event.target === file.id)
-            .map((event) => (
-              <li key={event.id}>
-                {event.at} · {event.actor} · {event.action} · {event.detail}
-              </li>
-            ))}
-        </ol>
+        <section>
+          {store.audit.filter((event) => event.target === file.id).length ? (
+            <ol className="list-decimal pl-5 text-sm">
+              {store.audit
+                .filter((event) => event.target === file.id)
+                .map((event) => (
+                  <li key={event.id}>
+                    {event.at} · {event.actor} · {event.action} · {event.detail}
+                  </li>
+                ))}
+            </ol>
+          ) : (
+            <p>No history for this case yet.</p>
+          )}
+          <ContinueLink href={`/app/?case=${file.id}&tab=overview`} label="Continue to next step" />
+        </section>
       )}
     </main>
+  );
+}
+
+function NextActionCard({
+  action,
+}: {
+  action: ReturnType<typeof nextBestAction>;
+}) {
+  return (
+    <section className="next-card mb-6" aria-label="Next best action">
+      <h2 className="text-xl font-semibold">Next best action</h2>
+      <p className="mt-2 font-semibold">{action.what}</p>
+      <p className="mt-2 text-sm">{action.why}</p>
+      <p className="mt-2 text-sm">By {action.byWhen}.</p>
+      <Link href={action.href} className="btn btn-primary mt-4 inline-block">
+        {action.label}
+      </Link>
+    </section>
+  );
+}
+
+function ContinueLink({ href, label }: { href: string; label: string }) {
+  return (
+    <p className="mt-6">
+      <Link href={href} className="btn btn-primary inline-block">
+        {label}
+      </Link>
+    </p>
   );
 }
 
@@ -902,17 +1046,23 @@ function IssueList({
 }) {
   if (!issues.length) return <p>No open issues from the current rules.</p>;
   return (
-    <ul className="grid gap-3">
+    <ul id="issues" className="grid gap-3">
       {issues.map((issue) => {
         const rule = ruleById(issue.ruleId);
+        const target = fixTarget(issue);
         return (
           <li key={issue.id} className="border-t border-[var(--line)] pt-3">
             <p className={issue.severity === "block" ? "text-[var(--block)]" : ""}>
               {issue.severity}: {issue.message}
             </p>
-            <button type="button" className="text-sm underline" onClick={() => setWhyId(whyId === issue.id ? null : issue.id)}>
-              Why?
-            </button>
+            <div className="mt-2 flex flex-wrap gap-3">
+              <button type="button" className="text-sm underline" onClick={() => setWhyId(whyId === issue.id ? null : issue.id)}>
+                Why?
+              </button>
+              <Link href={target.href} className="btn inline-block text-sm">
+                Fix this
+              </Link>
+            </div>
             {whyId === issue.id ? (
               <p className="mt-2 text-sm">
                 {issue.explanation} Rule {issue.ruleId}. Evidence {issue.evidenceIds.join(", ") || "none"}.{" "}
