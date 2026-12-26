@@ -47,7 +47,7 @@ export function Workspace() {
   const caseId = params.get("case");
   const tab = (params.get("tab") ?? "overview").toLowerCase();
   const field = params.get("field");
-  const { store, update, log } = useStore();
+  const { store, update, log, wipe } = useStore();
   const today = todayISO();
   const [whatIf, setWhatIf] = useState("");
   const [paste, setPaste] = useState("");
@@ -479,8 +479,8 @@ export function Workspace() {
             type="button"
             className="border border-[var(--block)] px-3 py-1 text-[var(--block)]"
             onClick={() => {
-              window.localStorage.removeItem("visapath-ai-store-v1");
-              window.location.reload();
+              wipe();
+              show("ok", "Demo data reset. Seed cases CASE-1001 to CASE-1004 are back.");
             }}
           >
             Reset demo data

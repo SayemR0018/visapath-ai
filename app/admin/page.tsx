@@ -7,7 +7,7 @@ import { blockingOpen, canApprove, runChecks } from "@/lib/checks";
 import { evidenceLabel } from "@/lib/checklist";
 
 export default function AdminPage() {
-  const { store, update, log } = useStore();
+  const { store, update, log, wipe } = useStore();
   const [reason, setReason] = useState("");
   const [assignee, setAssignee] = useState("Nusrat Jahan");
   const [flash, setFlash] = useState("");
@@ -174,8 +174,8 @@ export default function AdminPage() {
         type="button"
         className="border border-[var(--block)] px-3 py-1 text-[var(--block)]"
         onClick={() => {
-          window.localStorage.removeItem("visapath-ai-store-v1");
-          window.location.reload();
+          wipe();
+          setFlash("Demo data reset. Seed cases CASE-1001 to CASE-1004 are back.");
         }}
       >
         Reset demo data
